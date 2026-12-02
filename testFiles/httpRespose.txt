@@ -1,0 +1,8 @@
+HTTP/1.1 200 OK
+Date: Mon, 27 Jul 2026 12:00:00 GMT
+Server: nginx/1.24.0
+Content-Type: application/json; charset=utf-8
+Content-Length: 68
+Connection: close
+
+{"id":42,"name":"Иван","email":"ivan@example.com","active":true}

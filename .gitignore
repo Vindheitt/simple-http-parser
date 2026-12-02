@@ -1,1 +1,4 @@
 themes.pdf
+compile_commands.json
+.cache
+http-parser

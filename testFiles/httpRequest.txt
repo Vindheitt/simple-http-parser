@@ -1,0 +1,9 @@
+POST /api/v1/users HTTP/1.1
+Host: example.com
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+Accept: application/json
+Content-Type: application/json; charset=utf-8
+Content-Length: 55
+Connection: close
+
+{"name":"Иван","email":"ivan@example.com","age":30}
