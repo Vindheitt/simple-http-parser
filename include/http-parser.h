@@ -2,6 +2,7 @@
 #define HTTP_PARSER_H
 
 #include <cstdint>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -10,51 +11,80 @@ class HttpMessage;
 //---------------------------------
 struct HttpHeader{
 	std::string name;
-	std::string value;
+	std::vector<std::string> value;
 };
 enum class ParseStatus {
-    Error,
-    Ok,
-    OkWithWarnings
+	Ok,
+	OkWithWarnings,
+	Error
 };
 enum class MessageType : std::uint8_t {
-    Response,
-    Request
+	Response,
+	Request
+};
+enum class HttpMethod: std::uint8_t{
+	GET,
+	POST,
+	PUT,
+	PATCH,
+	DELETE,
+	HEAD,
+	NONE
 };
 struct ParseResult {
-    ParseStatus status = ParseStatus::Error;
-    MessageType msgType = MessageType::Request;
-    std::unique_ptr<HttpMessage> msg;
-    std::vector<std::string> errors;
+	ParseStatus status = ParseStatus::Error;
+	std::unique_ptr<HttpMessage> msg;
+	std::vector<std::string> errors;
 };
 //---------------------------------
 class HttpMessage{
 	friend class HttpParser;
 	protected:
-		std::string protocolVersion;
+		double protocolVersion;
 		std::vector<HttpHeader> headers;
 		std::string body;
 	public:
 		HttpMessage() = default;
 		virtual ~HttpMessage() = default;
+		virtual MessageType msgType() const = 0;
 };
 class HttpResponse: public HttpMessage{
 	friend class HttpParser;
 	private:
 		int statusCode = 0;
 		std::string reasonPhrase;
+	public:
+		MessageType msgType() const override;
 };
 class HttpRequest: public HttpMessage{
 	friend class HttpParser;
 	private:
-		std::string method;
+		HttpMethod method;
 		std::string uri;
-
+	public:
+		MessageType msgType() const override;
 };
 class HttpParser{
 	public:
-		static ParseResult parse(const std::string& message);
+		static ParseResult parse(std::istream& message);
+		static std::unique_ptr<HttpMessage> createMessage(std::istream& message);
 
+		static std::string getHeader(std::istream& message);
+		static std::string getHeader(std::string& message);
+
+		static HttpMethod getMethod(const std::string& s);
+		static double getHttpVersion(const std::string& s);
+
+};
+class HttpIO{
+	public:
+		static void getMessage(std::string& message);
+		static void getMessage(std::istream& message);
+		static void getMessage(std::ifstream& message);
+
+		static void showMessage(HttpMessage& message);
+		static void showMessage(HttpRequest& message);
+		static void showMessage(HttpResponse& message);
 };
 //---------------------------------
 #endif
