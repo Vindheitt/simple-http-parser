@@ -18,7 +18,7 @@ enum class ParseStatus {
 	OkWithWarnings,
 	Error
 };
-enum class MessageType : std::uint8_t {
+enum class HttpMessageType : std::uint8_t {
 	Response,
 	Request
 };
@@ -46,7 +46,7 @@ class HttpMessage{
 	public:
 		HttpMessage() = default;
 		virtual ~HttpMessage() = default;
-		virtual MessageType msgType() const = 0;
+		virtual HttpMessageType msgType() const = 0;
 };
 class HttpResponse: public HttpMessage{
 	friend class HttpParser;
@@ -54,7 +54,7 @@ class HttpResponse: public HttpMessage{
 		int statusCode = 0;
 		std::string reasonPhrase;
 	public:
-		MessageType msgType() const override;
+		HttpMessageType msgType() const override;
 };
 class HttpRequest: public HttpMessage{
 	friend class HttpParser;
@@ -62,15 +62,18 @@ class HttpRequest: public HttpMessage{
 		HttpMethod method;
 		std::string uri;
 	public:
-		MessageType msgType() const override;
+		HttpMessageType msgType() const override;
 };
 class HttpParser{
 	public:
 		static ParseResult parse(std::istream& message);
+	private:
 		static std::unique_ptr<HttpMessage> createMessage(std::istream& message);
+		static HttpHeader parseHeaders(const std::string& line);
+		static std::string parseBody(std::istream& line, std::vector<HttpHeader> headers);
 
 		static std::string getHeader(std::istream& message);
-		static std::string getHeader(std::string& message);
+		static std::string getHeader(const std::string& message);
 
 		static HttpMethod getMethod(const std::string& s);
 		static double getHttpVersion(const std::string& s);

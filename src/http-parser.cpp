@@ -3,17 +3,34 @@
 #include <istream>
 #include <memory>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
-MessageType HttpRequest::msgType()  const { return MessageType::Request;  }
-MessageType HttpResponse::msgType() const { return MessageType::Response; }
+HttpMessageType HttpRequest::msgType()  const { return HttpMessageType::Request;  }
+HttpMessageType HttpResponse::msgType() const { return HttpMessageType::Response; }
 
 ParseResult HttpParser::parse(std::istream& message){
 	ParseResult result;
 	result.msg = createMessage(message);
 	if(result.msg == nullptr)
 		return result;
+	std::string currentHeader;
+	while(true){
+		try { currentHeader = getHeader(message); }
+		catch (const std::runtime_error &e) { break; }
+
+		try{ result.msg->headers.push_back(parseHeaders(currentHeader)); }
+		catch(const std::runtime_error &e) { throw e; }
+	}
+
+	try{
+		result.msg->body = parseBody(message, result.msg->headers);
+	}catch(const std::runtime_error &e) {
+		result.msg = nullptr;
+		//add errors
+		return result;
+	}
 
 	result.status = ParseStatus::Ok;
 	return result;
@@ -34,6 +51,7 @@ std::unique_ptr<HttpMessage> HttpParser::createMessage(std::istream& message){
 
 	if(parts.size() < 2) return nullptr;
 	HttpMethod m;
+	double v;
 	if((m = getMethod(parts.at(0))) != HttpMethod::NONE && parts.size() == 3){
 		std::unique_ptr<HttpRequest> msg;
 		msg = std::make_unique<HttpRequest>();
@@ -43,7 +61,7 @@ std::unique_ptr<HttpMessage> HttpParser::createMessage(std::istream& message){
 		if(msg->protocolVersion == -1) return nullptr;
 		return msg;
 	}
-	else if(double v = getHttpVersion(parts.at(0)) != -1){
+	else if((v = getHttpVersion(parts.at(0))) != -1){
 		std::unique_ptr<HttpResponse> msg;
 		msg = std::make_unique<HttpResponse>();
 		msg->protocolVersion = v;
@@ -63,6 +81,47 @@ std::unique_ptr<HttpMessage> HttpParser::createMessage(std::istream& message){
 		return msg;
 	}
 	return nullptr;
+}
+HttpHeader HttpParser::parseHeaders(const std::string& line){
+	/*
+	 * if there is
+	 * User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+	 * it becomes to ["Mozilla/5.0","(Windows","NT", "10.0;", "Win64;","x64)"]
+	 * that's not right.
+	 */
+	HttpHeader header;
+	std::size_t pos = line.find(':');
+	if (pos == std::string::npos)
+		throw std::runtime_error("Invalid format");
+
+	header.name = line.substr(0, pos);
+	std::istringstream vectorLine(line.substr(pos+1));
+	std::string token;
+
+	while (vectorLine >> token)
+		header.value.push_back(token);
+	return header;
+}
+std::string HttpParser::parseBody(std::istream&  line, std::vector<HttpHeader> headers){
+
+	size_t ContentLength = 0;
+	for(size_t i = 0; i < headers.size(); i++){
+		HttpHeader tmp = headers.at(i);
+		if(tmp.name != "Content-Length")
+			continue;
+		try{
+			std::size_t pos;
+			ContentLength = stoi(tmp.value.at(0), &pos);
+			if (pos != tmp.value.at(0).size()) throw std::runtime_error("err");
+		}
+		catch(const std::invalid_argument& err){ throw std::runtime_error("err"); }
+		catch (const std::out_of_range& err) { throw std::runtime_error("err"); }
+	}
+	std::string body(ContentLength, '\0');
+	if(ContentLength > 0)
+		line.read(body.data(), static_cast<std::streamsize>(ContentLength));
+	//add check
+	return body;
 }
 double HttpParser::getHttpVersion(const std::string& s){
 	std::size_t pos = s.find('/');
@@ -93,7 +152,7 @@ HttpMethod HttpParser::getMethod(const std::string& s){
 
 	return HttpMethod::NONE;
 }
-std::string HttpParser::getHeader(std::string& message){
+std::string HttpParser::getHeader(const std::string& message){
 	std::string header;
 	std::istringstream tmp(message);
 	return getHeader(tmp);
@@ -101,9 +160,18 @@ std::string HttpParser::getHeader(std::string& message){
 std::string HttpParser::getHeader(std::istream& message){
 	std::string header;
 	std::getline(message, header);
-	if(header.empty()) throw std::runtime_error("Incorrect HTTP");
-
+	if(header.empty()) throw std::runtime_error("Empty line");
+	//correct this
 	if(header.back() == '\r') header.pop_back();
 
 	return header;
 }
+
+void showMessage(HttpMessage& message){
+	if(message.msgType() == HttpMessageType::Request)
+		showMessage(static_cast<HttpRequest&>(message));
+	else if(message.msgType() == HttpMessageType::Response)
+		showMessage(static_cast<HttpResponse&>(message));
+}
+void showMessage(HttpRequest& message);
+void showMessage(HttpResponse& message);
