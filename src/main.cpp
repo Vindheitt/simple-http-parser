@@ -9,6 +9,6 @@ int main(int argc, char* argv[]){
 	}
 	std::ifstream file(argv[1]);
 	ParseResult res = HttpParser::parse(file);
-	HttpIO::showMessage(*res.msg);
+	HttpIO::showMessage(res);
 	return 0;
 }

@@ -93,7 +93,10 @@ class HttpIO{
 		static void getMessage(std::istream& msg);
 		static void getMessage(std::ifstream& msg);
 
-		static void showMessage(HttpMessage& msg);
+		static void showMessage(ParseResult& res);
+
+		static void showTitle(HttpRequest& msg);
+		static void showTitle(HttpResponse& msg);
 };
 //---------------------------------
 #endif
