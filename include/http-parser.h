@@ -47,6 +47,9 @@ class HttpMessage{
 		HttpMessage() = default;
 		virtual ~HttpMessage() = default;
 		virtual HttpMessageType msgType() const = 0;
+		double getVersion() const;
+		const std::vector<HttpHeader>& getHeaders() const;
+		const std::string& getBody() const;
 };
 class HttpResponse: public HttpMessage{
 	friend class HttpParser;
@@ -55,6 +58,8 @@ class HttpResponse: public HttpMessage{
 		std::string reasonPhrase;
 	public:
 		HttpMessageType msgType() const override;
+		int getStatusCode() const;
+		const std::string& getReasonPhrase() const;
 };
 class HttpRequest: public HttpMessage{
 	friend class HttpParser;
@@ -63,6 +68,9 @@ class HttpRequest: public HttpMessage{
 		std::string uri;
 	public:
 		HttpMessageType msgType() const override;
+		HttpMethod getMethod() const;
+		const std::string getStrMethod() const;
+		const std::string& getUri() const;
 };
 class HttpParser{
 	public:
@@ -81,13 +89,11 @@ class HttpParser{
 };
 class HttpIO{
 	public:
-		static void getMessage(std::string& message);
-		static void getMessage(std::istream& message);
-		static void getMessage(std::ifstream& message);
+		static void getMessage(std::string& msg);
+		static void getMessage(std::istream& msg);
+		static void getMessage(std::ifstream& msg);
 
-		static void showMessage(HttpMessage& message);
-		static void showMessage(HttpRequest& message);
-		static void showMessage(HttpResponse& message);
+		static void showMessage(HttpMessage& msg);
 };
 //---------------------------------
 #endif

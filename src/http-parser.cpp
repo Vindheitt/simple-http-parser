@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <http-parser.h>
+#include <iostream>
 #include <istream>
 #include <memory>
 #include <sstream>
@@ -166,12 +167,40 @@ std::string HttpParser::getHeader(std::istream& message){
 
 	return header;
 }
+//-----------------------------------------
+double HttpMessage::getVersion()const{ return protocolVersion; }
+const std::vector<HttpHeader>& HttpMessage::getHeaders()const{ return headers; };
+const std::string& HttpMessage::getBody() const{ return body; };
+int HttpResponse::getStatusCode() const{ return statusCode; };
+const std::string& HttpResponse::getReasonPhrase() const{ return reasonPhrase; };
+HttpMethod HttpRequest::getMethod() const{ return method; };
+const std::string HttpRequest::getStrMethod() const{
+	if(this->method == HttpMethod::GET)    return "GET";
+	if(this->method == HttpMethod::POST)   return "POST";
+	if(this->method == HttpMethod::PUT)    return "PUT";
+	if(this->method == HttpMethod::PATCH)  return "PATCH";
+	if(this->method == HttpMethod::DELETE) return "DELETE";
+	if(this->method == HttpMethod::HEAD)   return "HEAD";
 
-void showMessage(HttpMessage& message){
-	if(message.msgType() == HttpMessageType::Request)
-		showMessage(static_cast<HttpRequest&>(message));
-	else if(message.msgType() == HttpMessageType::Response)
-		showMessage(static_cast<HttpResponse&>(message));
+	return "";
 }
-void showMessage(HttpRequest& message);
-void showMessage(HttpResponse& message);
+const std::string& HttpRequest::getUri() const{ return uri; };
+//-----------------------------------------
+// void HttpIO::getMessage(std::string& msg);
+// void HttpIO::getMessage(std::istream& msg);
+// void HttpIO::getMessage(std::ifstream& msg);
+//
+void HttpIO::showMessage(HttpMessage& msg){
+	if(msg.msgType() == HttpMessageType::Request)
+		std::cout << static_cast<HttpRequest&>(msg).getStrMethod() << " " << static_cast<HttpRequest&>(msg).getUri() << " " << "HTTP/"<< msg.getVersion()  <<  " " << "\n";
+	else if(msg.msgType() == HttpMessageType::Response)
+		std::cout << "HTTP/"<< msg.getVersion() << " " << static_cast<HttpResponse&>(msg).getStatusCode() << " " << static_cast<HttpResponse&>(msg).getReasonPhrase() << "\n";
+	for(std::size_t i = 0; i < msg.getHeaders().size(); i++){
+		std::cout << msg.getHeaders().at(i).name << ": ";
+		for(std::size_t j = 0; j < msg.getHeaders().at(i).value.size(); j++){
+			std::cout << msg.getHeaders().at(i).value.at(j) << (j != msg.getHeaders().at(i).value.size() - 1 ? " ": "");
+		}
+		std::cout << "\n";
+	}
+	std::cout << "\n" << msg.getBody() << "\n";
+}
