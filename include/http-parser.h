@@ -2,7 +2,6 @@
 #define HTTP_PARSER_H
 
 #include <cstdint>
-#include <fstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -85,18 +84,5 @@ class HttpParser{
 
 		static HttpMethod getMethod(const std::string& s);
 		static double getHttpVersion(const std::string& s);
-
 };
-class HttpIO{
-	public:
-		static void getMessage(std::string& msg);
-		static void getMessage(std::istream& msg);
-		static void getMessage(std::ifstream& msg);
-
-		static void showMessage(ParseResult& res);
-
-		static void showTitle(HttpRequest& msg);
-		static void showTitle(HttpResponse& msg);
-};
-//---------------------------------
 #endif

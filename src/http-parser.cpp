@@ -1,6 +1,5 @@
 #include <cstddef>
 #include <http-parser.h>
-#include <iostream>
 #include <istream>
 #include <memory>
 #include <sstream>
@@ -186,34 +185,3 @@ const std::string HttpRequest::getStrMethod() const{
 }
 const std::string& HttpRequest::getUri() const{ return uri; };
 //-----------------------------------------
-// void HttpIO::getMessage(std::string& msg);
-// void HttpIO::getMessage(std::istream& msg);
-// void HttpIO::getMessage(std::ifstream& msg);
-//
-void HttpIO::showMessage(ParseResult& res){
-
-	switch (res.msg->msgType()) {
-		case HttpMessageType::Request:
-			showTitle(static_cast<HttpRequest&>(*res.msg));
-			break;
-		case HttpMessageType::Response:
-			showTitle(static_cast<HttpResponse&>(*res.msg));
-			break;
-	}
-
-	for(std::size_t i = 0; i < res.msg->getHeaders().size(); i++){
-		std::cout << res.msg->getHeaders().at(i).name << ": ";
-		for(std::size_t j = 0; j < res.msg->getHeaders().at(i).value.size(); j++){
-			std::cout << res.msg->getHeaders().at(i).value.at(j);
-			std::cout << (j != res.msg->getHeaders().at(i).value.size() - 1 ? " ": "");
-		}
-		std::cout << "\n";
-	}
-	std::cout << "\n" << res.msg->getBody() << "\n";
-}
-void HttpIO::showTitle(HttpRequest& msg){
-	std::cout << msg.getStrMethod() << " " << msg.getUri() << " " << "HTTP/"<< msg.getVersion()  <<  " " << "\n";
-}
-void HttpIO::showTitle(HttpResponse& msg){
-	std::cout << "HTTP/"<< msg.getVersion() << " " << msg.getStatusCode() << " " << msg.getReasonPhrase() << "\n";
-}

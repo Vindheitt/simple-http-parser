@@ -1,14 +1,16 @@
 #include <http-parser.h>
-#include <fstream>
+#include <http-io.h>
 #include <iostream>
 
 int main(int argc, char* argv[]){
-	if(argc != 2){
-		std::cout << "usage: ./http-parser <file>\n";
-		return -1;
-	}
-	std::ifstream file(argv[1]);
-	ParseResult res = HttpParser::parse(file);
+	std::unique_ptr<std::istream> in;
+
+	if(argc == 2)
+		in = HttpIO::openFile(std::string(argv[1]));
+	else
+		in = HttpIO::readStdin();
+
+	ParseResult res = HttpParser::parse(*in);
 	HttpIO::showMessage(res);
 	return 0;
 }
