@@ -35,18 +35,22 @@ struct ParseResult {
 	std::unique_ptr<HttpMessage> msg;
 	std::vector<std::string> errors;
 };
+struct HttpVersion{
+	uint8_t major;
+	uint8_t minor;
+};
 //---------------------------------
 class HttpMessage{
 	friend class HttpParser;
 	protected:
-		double protocolVersion;
+		HttpVersion version;
 		std::vector<HttpHeader> headers;
 		std::string body;
 	public:
 		HttpMessage() = default;
 		virtual ~HttpMessage() = default;
 		virtual HttpMessageType msgType() const = 0;
-		double getVersion() const;
+		HttpVersion getVersion() const;
 		const std::vector<HttpHeader>& getHeaders() const;
 		const std::string& getBody() const;
 };
@@ -68,7 +72,7 @@ class HttpRequest: public HttpMessage{
 	public:
 		HttpMessageType msgType() const override;
 		HttpMethod getMethod() const;
-		const std::string& getStrMethod() const;
+		const std::string getStrMethod() const;
 		const std::string& getUri() const;
 };
 class HttpParser{
@@ -82,7 +86,7 @@ class HttpParser{
 		static std::string getHeader(std::istream& message);
 		static std::string getHeader(const std::string& message);
 
-		static HttpMethod getMethod(const std::string& s);
-		static double getHttpVersion(const std::string& s);
+		static HttpMethod parseMethod(const std::string& s);
+		static HttpVersion parseVersion(const std::string& s);
 };
 #endif

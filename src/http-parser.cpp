@@ -1,4 +1,5 @@
 #include <cstddef>
+//#include <cstdint>
 #include <http-parser.h>
 #include <istream>
 #include <memory>
@@ -39,7 +40,7 @@ std::unique_ptr<HttpMessage> HttpParser::createMessage(std::istream& message){
 	std::string header;
 
 	try{ header = getHeader(message); }
-	catch(const std::runtime_error& err){ return nullptr; }
+	catch(const std::runtime_error& e){ throw std::runtime_error(std::string("Invalid HTTP-format") + e.what()); }
 
 	std::istringstream startLine(header);
 
@@ -49,38 +50,43 @@ std::unique_ptr<HttpMessage> HttpParser::createMessage(std::istream& message){
 	while (startLine >> token)
 		parts.push_back(token);
 
-	if(parts.size() < 2) return nullptr;
+	if(parts.size() < 2)
+		throw std::runtime_error("Invalid HTTP-StartLine format");
+
 	HttpMethod m;
-	double v;
-	if((m = getMethod(parts.at(0))) != HttpMethod::NONE && parts.size() == 3){
-		std::unique_ptr<HttpRequest> msg;
+	std::unique_ptr<HttpMessage> msg;
+	if((m = parseMethod(parts.at(0))) != HttpMethod::NONE && parts.size() == 3){
+		std::unique_ptr<HttpRequest> tmpPtr = std::make_unique<HttpRequest>();
 		msg = std::make_unique<HttpRequest>();
-		msg->method = m;
-		msg->uri = parts.at(1);
-		msg->protocolVersion = getHttpVersion(parts.at(2));
-		if(msg->protocolVersion == -1) return nullptr;
-		return msg;
+		tmpPtr->method = m;
+		tmpPtr->uri = parts.at(1);
+
+		try{ tmpPtr->version = parseVersion(parts.at(2)); }
+		catch(std::runtime_error &e){ throw std::runtime_error(std::string("Error create message: ") + e.what()); }
+		msg = std::move(tmpPtr);
 	}
-	else if((v = getHttpVersion(parts.at(0))) != -1){
-		std::unique_ptr<HttpResponse> msg;
-		msg = std::make_unique<HttpResponse>();
-		msg->protocolVersion = v;
+	else{
+		HttpVersion v;
+		try{ v = parseVersion(parts.at(0)); }
+		catch(std::runtime_error &e){ throw std::runtime_error(std::string("Error create message: ") + e.what()); }
+
+		std::unique_ptr<HttpResponse> tmpPtr = std::make_unique<HttpResponse>();
+		tmpPtr->version = v;
 
 		try{
 			std::size_t pos;
-			msg->statusCode = std::stoi(parts.at(1), &pos);
+			tmpPtr->statusCode = std::stoi(parts.at(1), &pos);
 			if (pos != parts.at(1).size()) return nullptr;
 		}
 		catch(const std::invalid_argument& err){ return nullptr; }
-		catch (const std::out_of_range& err) { return nullptr; }
+		catch(const std::out_of_range& err) { return nullptr; }
 
-		if(msg->statusCode < 100 || msg->statusCode > 599) return nullptr;
-		for(std::size_t i = 2; i < parts.size(); i++){
-			msg->reasonPhrase += parts.at(i) + (i != parts.size() - 1 ? " ": "");
-		}
-		return msg;
+		if(tmpPtr->statusCode < 100 || tmpPtr->statusCode > 599) return nullptr;
+		for(std::size_t i = 2; i < parts.size(); i++)
+			tmpPtr->reasonPhrase += parts.at(i) + (i != parts.size() - 1 ? " " : "");
+		msg = std::move(tmpPtr);
 	}
-	return nullptr;
+	return msg;
 }
 HttpHeader HttpParser::parseHeaders(const std::string& line){
 	/*
@@ -95,7 +101,7 @@ HttpHeader HttpParser::parseHeaders(const std::string& line){
 		throw std::runtime_error("Invalid format");
 
 	header.name = line.substr(0, pos);
-	std::istringstream vectorLine(line.substr(pos+1));
+	std::istringstream vectorLine(line.substr(pos + 1));
 	std::string token;
 
 	while (vectorLine >> token)
@@ -103,19 +109,19 @@ HttpHeader HttpParser::parseHeaders(const std::string& line){
 	return header;
 }
 std::string HttpParser::parseBody(std::istream&  line, std::vector<HttpHeader> headers){
-
 	size_t ContentLength = 0;
-	for(size_t i = 0; i < headers.size(); i++){
+	size_t headerSize = headers.size();
+	for(size_t i = 0; i < headerSize; i++){
 		HttpHeader tmp = headers.at(i);
-		if(tmp.name != "Content-Length")
-			continue;
+		if(tmp.name != "Content-Length") continue;
+
 		try{
 			std::size_t pos;
 			ContentLength = stoi(tmp.value.at(0), &pos);
-			if (pos != tmp.value.at(0).size()) throw std::runtime_error("err");
+			if (pos != tmp.value.at(0).size()) throw std::runtime_error("Invalid Content-Length format");
 		}
-		catch(const std::invalid_argument& err){ throw std::runtime_error("err"); }
-		catch (const std::out_of_range& err) { throw std::runtime_error("err"); }
+		catch(const std::invalid_argument& err){ throw std::runtime_error("Invalid Content-Length format"); }
+		catch(const std::out_of_range& err) { throw std::runtime_error("Invalid Content-Length format"); }
 	}
 	std::string body(ContentLength, '\0');
 	if(ContentLength > 0)
@@ -123,26 +129,37 @@ std::string HttpParser::parseBody(std::istream&  line, std::vector<HttpHeader> h
 	//add check
 	return body;
 }
-double HttpParser::getHttpVersion(const std::string& s){
+HttpVersion HttpParser::parseVersion(const std::string& s){
+	HttpVersion v;
 	std::size_t pos = s.find('/');
-	if (pos == std::string::npos)
-		return -1;
+	if (pos == std::string::npos) throw std::runtime_error(std::string("Invalid version format"));
+
 	std::string proto = s.substr(0, pos);
-	if(proto != "HTTP")
-		return -1;
+	if(proto != "HTTP") throw std::runtime_error(std::string("Invalid version format"));
+
 	std::string version = s.substr(pos + 1);
+	pos = version.find('.');
+	if (pos == std::string::npos) throw std::runtime_error(std::string("Invalid version format"));
+
+	std::string majorStr = version.substr(0, pos);
+	std::string minorStr = version.substr(pos + 1);
+
 	try {
 		pos = 0;
-		double v = std::stod(version, &pos);
-		if(v < 0) return -1;
-		if (pos != version.size()) return -1;
+		v.major = std::stoi(majorStr, &pos);
+		if (pos != majorStr.size()) throw std::runtime_error(std::string("Invalid version format"));
+		if(v.major <= 0) throw std::runtime_error(std::string("Invalid version format. Major version can not be less than or equale zero"));
 
+		pos = 0;
+		v.minor = std::stoi(minorStr, &pos);
+		if (pos != minorStr.size()) throw std::runtime_error(std::string("Invalid version format"));
+		if(v.minor < 0) throw std::runtime_error(std::string("Invalid version format. Minor version can not be less than zero"));
 		return v;
 	}
-	catch(const std::invalid_argument& err){ return -1; }
-	catch (const std::out_of_range& err) { return -1; }
+	catch(const std::invalid_argument& err){ throw std::runtime_error(std::string("Invalid version format")); }
+	catch(const std::out_of_range& err) { throw std::runtime_error(std::string("Invalid version format")); }
 }
-HttpMethod HttpParser::getMethod(const std::string& s){
+HttpMethod HttpParser::parseMethod(const std::string& s){
 	if(s == "GET")   return HttpMethod::GET;
 	if(s == "POST")  return HttpMethod::POST;
 	if(s == "PUT")   return HttpMethod::PUT;
@@ -167,21 +184,22 @@ std::string HttpParser::getHeader(std::istream& message){
 	return header;
 }
 //-----------------------------------------
-double HttpMessage::getVersion()const{ return protocolVersion; }
+HttpVersion HttpMessage::getVersion()const{ return version; }
 const std::vector<HttpHeader>& HttpMessage::getHeaders()const{ return headers; };
 const std::string& HttpMessage::getBody() const{ return body; };
 int HttpResponse::getStatusCode() const{ return statusCode; };
 const std::string& HttpResponse::getReasonPhrase() const{ return reasonPhrase; };
 HttpMethod HttpRequest::getMethod() const{ return method; };
-const std::string& HttpRequest::getStrMethod() const{
-	if(this->method == HttpMethod::GET)    return "GET";
-	if(this->method == HttpMethod::POST)   return "POST";
-	if(this->method == HttpMethod::PUT)    return "PUT";
-	if(this->method == HttpMethod::PATCH)  return "PATCH";
-	if(this->method == HttpMethod::DELETE) return "DELETE";
-	if(this->method == HttpMethod::HEAD)   return "HEAD";
-
-	return "";
+const std::string HttpRequest::getStrMethod() const{
+	switch (method) {
+		case(HttpMethod::GET):    return "GET";
+		case(HttpMethod::POST):   return "POST";
+		case(HttpMethod::PUT):    return "PUT";
+		case(HttpMethod::PATCH):  return "PATCH";
+		case(HttpMethod::DELETE): return "DELETE";
+		case(HttpMethod::HEAD):   return "HEAD";
+		default: return "";
+	}
 }
 const std::string& HttpRequest::getUri() const{ return uri; };
 //-----------------------------------------
