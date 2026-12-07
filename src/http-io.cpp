@@ -1,13 +1,31 @@
 #include <http-io.h>
 #include <http-parser.h>
+#include <ios>
 #include <iostream>
+#include <fstream>
+#include <sstream>
 #include <memory>
-#include <vector>
 
-int HttpOut::showMessage(const ParseResult& res){
+std::unique_ptr<std::istream> HttpIO::openFile(const std::string& path){
+	std::unique_ptr<std::istream> file = std::make_unique<std::ifstream>(path, std::ios::binary);
+	if(!(*file)){
+		throw std::runtime_error("Can not open file: " + path);
+	}
+ 	return file;
+}
+std::unique_ptr<std::istream> HttpIO::readStdin(){
+	std::ostringstream buf;
+	buf << std::cin.rdbuf();
+
+	return std::make_unique<std::istringstream>(buf.str());
+}
+//-----------------------------------------
+void HttpIO::showMessage(ParseResult& res){
 	if(res.status == ParseStatus::Error){
-		showErr(res);
-		return -1;
+		std::size_t tmpSize = res.errors.size();
+		for(std::size_t i = 0; i < tmpSize; i++)
+			std::cerr << res.errors.at(i) << " ";
+		return;
 	}
 
 	switch (res.msg->msgType()) {
@@ -18,42 +36,23 @@ int HttpOut::showMessage(const ParseResult& res){
 			showTitle(static_cast<HttpResponse&>(*res.msg));
 			break;
 	}
-	showHeaders(*res.msg);
-	std::cout << "\n" << res.msg->getBody() << "\n";
-	return 0;
-}
-void HttpOut::showErr(const ParseResult& res){
-	std::cerr << res.errors << "\n";
-	std::cerr << "Failed parse!\n";
-}
-void HttpOut::showHeaders(const HttpMessage& msg){
-	std::vector<HttpHeader> tmpVector = msg.getHeaders();
-	std::size_t headerSize = tmpVector.size();
+	std::size_t headerSize = res.msg->getHeaders().size();
 	for(std::size_t i = 0; i < headerSize; i++){
-		std::cout << tmpVector.at(i).name << ": " << tmpVector.at(i).value << "\n";
+		std::cout << res.msg->getHeaders().at(i).name << ": ";
+		std::size_t tmpSize = res.msg->getHeaders().at(i).value.size();
+
+		for(std::size_t j = 0; j < tmpSize; j++){
+			std::cout << res.msg->getHeaders().at(i).value.at(j);
+			std::cout << (j != res.msg->getHeaders().at(i).value.size() - 1 ? " ": "");
+		}
+
+		std::cout << "\n";
 	}
-//
-// 	for(std::size_t i = 0; i < headerSize; i++){
-// 		std::cout << tmpVector.at(i).name << ": ";
-//
-// 		std::size_t tmpSize = tmpVector.at(i).value.size();
-// 		for(std::size_t j = 0; j < tmpSize; j++){
-// 			std::cout << tmpVector.at(i).value.at(j);
-// 			std::cout << (j != tmpSize - 1 ? " " : "\n");
-// 		}
-// 	}
+	std::cout << "\n" << res.msg->getBody() << "\n";
 }
-void HttpOut::showTitle(const HttpRequest& msg){
-	std::cout << msg.getStrMethod();
-	std::cout << " " << msg.getUri() << " ";
-	showVersion(msg); std::cout << "\n";
+void HttpIO::showTitle(HttpRequest& msg){
+	std::cout << msg.getStrMethod() << " " << msg.getUri() << " " << "HTTP/"<< msg.getVersion()  << "\n";
 }
-void HttpOut::showTitle(const HttpResponse& msg){
-	showVersion(msg);
-	std::cout << " " << msg.getStatusCode();
-	std::cout << " " << msg.getReasonPhrase() << "\n";
-}
-void HttpOut::showVersion(const HttpMessage& msg){
-	HttpVersion v =  msg.getVersion();
-	std::cout << "HTTP/"<< static_cast<int>(v.major) << "." << static_cast<int>(v.minor);
+void HttpIO::showTitle(HttpResponse& msg){
+	std::cout << "HTTP/"<< msg.getVersion() << " " << msg.getStatusCode() << " " << msg.getReasonPhrase() << "\n";
 }

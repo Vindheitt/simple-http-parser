@@ -1,17 +1,16 @@
 #include <http-parser.h>
 #include <http-io.h>
 #include <iostream>
-#include <fstream>
 
 int main(int argc, char* argv[]){
-	std::ifstream file;
-	if (argc == 2) {
-		file.open(argv[1], std::ios::binary);
-		if (!file) { throw std::runtime_error(std::string("Can not open file: ") + argv[1]); }
-	}
+	std::unique_ptr<std::istream> in;
 
-	std::istream& in = ((argc == 2) ? file : std::cin);
+	if(argc == 2)
+		in = HttpIO::openFile(std::string(argv[1]));
+	else
+		in = HttpIO::readStdin();
 
-	ParseResult res = HttpParser::parse(in);
-	return HttpOut::showMessage(res);
+	ParseResult res = HttpParser::parse(*in);
+	HttpIO::showMessage(res);
+	return 0;
 }

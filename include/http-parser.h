@@ -10,8 +10,7 @@ class HttpMessage;
 //---------------------------------
 struct HttpHeader{
 	std::string name;
-	//std::vector<std::string> value;
-	std::string value;
+	std::vector<std::string> value;
 };
 enum class ParseStatus {
 	Ok,
@@ -34,24 +33,20 @@ enum class HttpMethod: std::uint8_t{
 struct ParseResult {
 	ParseStatus status = ParseStatus::Error;
 	std::unique_ptr<HttpMessage> msg;
-	std::string errors;
-};
-struct HttpVersion{
-	uint8_t major;
-	uint8_t minor;
+	std::vector<std::string> errors;
 };
 //---------------------------------
 class HttpMessage{
 	friend class HttpParser;
 	protected:
-		HttpVersion version;
+		double protocolVersion;
 		std::vector<HttpHeader> headers;
 		std::string body;
 	public:
 		HttpMessage() = default;
 		virtual ~HttpMessage() = default;
 		virtual HttpMessageType msgType() const = 0;
-		HttpVersion getVersion() const;
+		double getVersion() const;
 		const std::vector<HttpHeader>& getHeaders() const;
 		const std::string& getBody() const;
 };
@@ -73,7 +68,7 @@ class HttpRequest: public HttpMessage{
 	public:
 		HttpMessageType msgType() const override;
 		HttpMethod getMethod() const;
-		const std::string getStrMethod() const;
+		const std::string& getStrMethod() const;
 		const std::string& getUri() const;
 };
 class HttpParser{
@@ -81,15 +76,13 @@ class HttpParser{
 		static ParseResult parse(std::istream& message);
 	private:
 		static std::unique_ptr<HttpMessage> createMessage(std::istream& message);
-		static std::vector <HttpHeader> parseHeaders(std::istream& message);
-		static HttpHeader parseHeader(const std::string& line);
+		static HttpHeader parseHeaders(const std::string& line);
 		static std::string parseBody(std::istream& line, std::vector<HttpHeader> headers);
 
 		static std::string getHeader(std::istream& message);
 		static std::string getHeader(const std::string& message);
 
-		static HttpMethod parseMethod(const std::string& s);
-		static HttpVersion parseVersion(const std::string& s);
-		static int parseStatusCode(std::string& s);
+		static HttpMethod getMethod(const std::string& s);
+		static double getHttpVersion(const std::string& s);
 };
 #endif
