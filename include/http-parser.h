@@ -10,7 +10,8 @@ class HttpMessage;
 //---------------------------------
 struct HttpHeader{
 	std::string name;
-	std::vector<std::string> value;
+	//std::vector<std::string> value;
+	std::string value;
 };
 enum class ParseStatus {
 	Ok,
@@ -33,7 +34,7 @@ enum class HttpMethod: std::uint8_t{
 struct ParseResult {
 	ParseStatus status = ParseStatus::Error;
 	std::unique_ptr<HttpMessage> msg;
-	std::vector<std::string> errors;
+	std::string errors;
 };
 struct HttpVersion{
 	uint8_t major;
@@ -80,7 +81,8 @@ class HttpParser{
 		static ParseResult parse(std::istream& message);
 	private:
 		static std::unique_ptr<HttpMessage> createMessage(std::istream& message);
-		static HttpHeader parseHeaders(const std::string& line);
+		static std::vector <HttpHeader> parseHeaders(std::istream& message);
+		static HttpHeader parseHeader(const std::string& line);
 		static std::string parseBody(std::istream& line, std::vector<HttpHeader> headers);
 
 		static std::string getHeader(std::istream& message);
@@ -88,5 +90,6 @@ class HttpParser{
 
 		static HttpMethod parseMethod(const std::string& s);
 		static HttpVersion parseVersion(const std::string& s);
+		static int parseStatusCode(std::string& s);
 };
 #endif
