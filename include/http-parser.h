@@ -68,7 +68,7 @@ class HttpRequest: public HttpMessage{
 	public:
 		HttpMessageType msgType() const override;
 		HttpMethod getMethod() const;
-		const std::string getStrMethod() const;
+		const std::string& getStrMethod() const;
 		const std::string& getUri() const;
 };
 class HttpParser{

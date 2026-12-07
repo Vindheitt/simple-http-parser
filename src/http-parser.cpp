@@ -173,7 +173,7 @@ const std::string& HttpMessage::getBody() const{ return body; };
 int HttpResponse::getStatusCode() const{ return statusCode; };
 const std::string& HttpResponse::getReasonPhrase() const{ return reasonPhrase; };
 HttpMethod HttpRequest::getMethod() const{ return method; };
-const std::string HttpRequest::getStrMethod() const{
+const std::string& HttpRequest::getStrMethod() const{
 	if(this->method == HttpMethod::GET)    return "GET";
 	if(this->method == HttpMethod::POST)   return "POST";
 	if(this->method == HttpMethod::PUT)    return "PUT";
