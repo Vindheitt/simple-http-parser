@@ -13,6 +13,5 @@ int main(int argc, char* argv[]){
 	std::istream& in = ((argc == 2) ? file : std::cin);
 
 	ParseResult res = HttpParser::parse(in);
-	HttpOut::showMessage(res);
-	return 0;
+	return HttpOut::showMessage(res);
 }

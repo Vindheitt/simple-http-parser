@@ -5,7 +5,7 @@
 
 class HttpOut{
 	public:
-		static void showMessage(const ParseResult& res);
+		static int showMessage(const ParseResult& res);
 		static void showErr(const ParseResult& res);
 
 		static void showTitle(const HttpRequest& msg);

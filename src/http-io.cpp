@@ -2,13 +2,12 @@
 #include <http-parser.h>
 #include <iostream>
 #include <memory>
-#include <stdexcept>
 #include <vector>
 
-void HttpOut::showMessage(const ParseResult& res){
+int HttpOut::showMessage(const ParseResult& res){
 	if(res.status == ParseStatus::Error){
 		showErr(res);
-		throw std::runtime_error("Failed parse");
+		return -1;
 	}
 
 	switch (res.msg->msgType()) {
@@ -21,26 +20,28 @@ void HttpOut::showMessage(const ParseResult& res){
 	}
 	showHeaders(*res.msg);
 	std::cout << "\n" << res.msg->getBody() << "\n";
+	return 0;
 }
 void HttpOut::showErr(const ParseResult& res){
-	std::size_t tmpSize = res.errors.size();
-	for(std::size_t i = 0; i < tmpSize; i++)
-		std::cerr << res.errors.at(i) << " ";
-	return;
+	std::cerr << res.errors << "\n";
+	std::cerr << "Failed parse!\n";
 }
 void HttpOut::showHeaders(const HttpMessage& msg){
 	std::vector<HttpHeader> tmpVector = msg.getHeaders();
 	std::size_t headerSize = tmpVector.size();
-
 	for(std::size_t i = 0; i < headerSize; i++){
-		std::cout << tmpVector.at(i).name << ": ";
-
-		std::size_t tmpSize = tmpVector.at(i).value.size();
-		for(std::size_t j = 0; j < tmpSize; j++){
-			std::cout << tmpVector.at(i).value.at(j);
-			std::cout << (j != tmpSize - 1 ? " " : "\n");
-		}
+		std::cout << tmpVector.at(i).name << ": " << tmpVector.at(i).value << "\n";
 	}
+//
+// 	for(std::size_t i = 0; i < headerSize; i++){
+// 		std::cout << tmpVector.at(i).name << ": ";
+//
+// 		std::size_t tmpSize = tmpVector.at(i).value.size();
+// 		for(std::size_t j = 0; j < tmpSize; j++){
+// 			std::cout << tmpVector.at(i).value.at(j);
+// 			std::cout << (j != tmpSize - 1 ? " " : "\n");
+// 		}
+// 	}
 }
 void HttpOut::showTitle(const HttpRequest& msg){
 	std::cout << msg.getStrMethod();
