@@ -7,7 +7,10 @@ int main(int argc, char* argv[]){
 	std::ifstream file;
 	if (argc == 2) {
 		file.open(argv[1], std::ios::binary);
-		if (!file) { throw std::runtime_error(std::string("Can not open file: ") + argv[1]); }
+		if (!file) {
+			std::cerr << "Can not open file: " << argv[1] << "\n";
+			return -1;
+		}
 	}
 
 	std::istream& in = ((argc == 2) ? file : std::cin);

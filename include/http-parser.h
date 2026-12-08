@@ -12,7 +12,10 @@ struct HttpHeader{
 	std::string name;
 	//std::vector<std::string> value;
 	std::string value;
+	bool isName(const std::string& s) const;
 };
+
+
 enum class ParseStatus {
 	Ok,
 	OkWithWarnings,
@@ -73,7 +76,7 @@ class HttpRequest: public HttpMessage{
 	public:
 		HttpMessageType msgType() const override;
 		HttpMethod getMethod() const;
-		const std::string getStrMethod() const;
+		std::string getStrMethod() const;
 		const std::string& getUri() const;
 };
 class HttpParser{
@@ -83,13 +86,13 @@ class HttpParser{
 		static std::unique_ptr<HttpMessage> createMessage(std::istream& message);
 		static std::vector <HttpHeader> parseHeaders(std::istream& message);
 		static HttpHeader parseHeader(const std::string& line);
-		static std::string parseBody(std::istream& line, std::vector<HttpHeader> headers);
+		static std::string parseBody(std::istream& line, const std::vector<HttpHeader>& headers);
 
 		static std::string getHeader(std::istream& message);
 		static std::string getHeader(const std::string& message);
 
 		static HttpMethod parseMethod(const std::string& s);
 		static HttpVersion parseVersion(const std::string& s);
-		static int parseStatusCode(std::string& s);
+		static int parseStatusCode(const std::string& s);
 };
 #endif
