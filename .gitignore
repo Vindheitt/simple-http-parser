@@ -4,3 +4,4 @@ http-parser
 .clangd
 test.txt
 testFiles/real_cl
+testFiles/genTests

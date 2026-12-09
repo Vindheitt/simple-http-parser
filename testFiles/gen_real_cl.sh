@@ -3,7 +3,7 @@
 # Печатает инфо, полное сообщение (cat -A) и rc парсера.
 set -euo pipefail
 
-DIR="${1:-testFiles/real_cl}"
+DIR="${1:-../testFiles/real_cl}"
 mkdir -p "$DIR"
 
 urls=(
@@ -75,7 +75,7 @@ for u in "${urls[@]}"; do
 
     echo "--- Парсер ---"
     set +e
-    timeout 2 ./http-parser "$f" >/dev/null 2>&1
+    timeout 2 ../http-parser "$f" >/dev/null 2>&1
     rc=$?
     set -e
     if   [ "$rc" -eq 0 ];                        then echo "  rc=0 (Ok)"
