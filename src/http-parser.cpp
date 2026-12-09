@@ -176,7 +176,8 @@ std::string HttpParser::parseBody(std::istream&  line, const std::vector<HttpHea
 	std::string body(ContentLength, '\0');
 
 	line.read(body.data(), static_cast<std::streamsize>(ContentLength));
-	if(line.gcount() != ContentLength)
+	long int tmpCheck = line.gcount();
+	if(tmpCheck < 0 || static_cast<size_t>(tmpCheck) != ContentLength)
 		throw std::runtime_error("Body less than expected");
 	return body;
 }
